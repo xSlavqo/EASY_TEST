@@ -190,6 +190,7 @@ class HeroManager(CurrentHero, HeroSwap):
             hero = old.get(key)
             tasks = dict(entry.get("tasks", {}))
             rss_level = int(entry.get("gather_rss_level", 8))
+            alliance_tag = str(entry.get("alliance_tag", "") or "")
             if hero is None:
                 hero = Hero(
                     str(entry["nick"]),
@@ -197,12 +198,14 @@ class HeroManager(CurrentHero, HeroSwap):
                     enabled=bool(entry["enabled"]),
                     tasks=tasks,
                     gather_rss_level=rss_level,
+                    alliance_tag=alliance_tag,
                 )
                 hero.visited = hero.key in visited_keys
             else:
                 hero.enabled = bool(entry["enabled"])
                 hero.tasks = tasks
                 hero.gather_rss_level = rss_level
+                hero.alliance_tag = alliance_tag
             new_list.append(hero)
 
         self.heroes = new_list
@@ -223,6 +226,7 @@ _heroes = [
         enabled=bool(entry["enabled"]),
         tasks=dict(entry.get("tasks", {})),
         gather_rss_level=int(entry.get("gather_rss_level", 8)),
+        alliance_tag=str(entry.get("alliance_tag", "") or ""),
     )
     for entry in load_whitelist()
 ]

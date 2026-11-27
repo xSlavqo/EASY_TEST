@@ -22,6 +22,7 @@ from tasks.alliance_pit import alliance_pit
 from tasks.alliance_rss import alliance_rss
 from tasks.gather_buff import gather_buff
 from tasks.gather_rss import gather_rss
+from tasks.join_alliance import join_alliance
 from tasks.scount_sentry_post import scount_sentry_post
 
 
@@ -162,6 +163,7 @@ def _sync_hero_from_whitelist(hero: Hero) -> None:
             hero.enabled = bool(entry.get("enabled", True))
             hero.tasks = dict(entry.get("tasks") or {})
             hero.gather_rss_level = int(entry.get("gather_rss_level", 8))
+            hero.alliance_tag = str(entry.get("alliance_tag", "") or "")
             return
 
 
@@ -174,6 +176,7 @@ class _TaskSpec:
 
 
 _TASK_SPECS: tuple[_TaskSpec, ...] = (
+    _TaskSpec("join_alliance", join_alliance),
     _TaskSpec(
         "alliance_rss",
         alliance_rss,

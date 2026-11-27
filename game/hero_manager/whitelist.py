@@ -31,6 +31,7 @@ def add_hero(nick: str, uid: str) -> bool:
             "nick": nick,
             "enabled": True,
             "gather_rss_level": DEFAULT_GATHER_RSS_LEVEL,
+            "alliance_tag": "",
         }
     )
     save_data(HEROES_PATH, "whitelist", items)
@@ -71,6 +72,27 @@ def set_hero_gather_rss_level(nick: str, uid: str, level: int) -> None:
     save_data(HEROES_PATH, "whitelist", items)
 
 
+def set_hero_alliance_tag(nick: str, uid: str, tag: str) -> None:
+    """Ustaw skrót sojuszu do join_alliance (bez zmiany wielkości liter)."""
+    tag = str(tag or "").strip()
+    items = load_whitelist()
+    for entry in items:
+        if entry["uid"] == uid and entry["nick"] == nick:
+            entry["alliance_tag"] = tag
+            break
+    save_data(HEROES_PATH, "whitelist", items)
+
+
+def set_all_heroes_alliance_tag(tag: str) -> int:
+    """Ustaw ten sam skrót sojuszu u wszystkich postaci. Zwraca liczbę wpisów."""
+    tag = str(tag or "").strip()
+    items = load_whitelist()
+    for entry in items:
+        entry["alliance_tag"] = tag
+    save_data(HEROES_PATH, "whitelist", items)
+    return len(items)
+
+
 def set_hero_task(nick: str, uid: str, task_id: str, enabled: bool) -> None:
     """Włącz / wyłącz pojedynczy task u postaci."""
     if task_id not in TASK_IDS:
@@ -94,6 +116,13 @@ def _parse_gather_rss_level(raw: object) -> int:
     except (TypeError, ValueError):
         return DEFAULT_GATHER_RSS_LEVEL
     return max(GATHER_RSS_LEVEL_MIN, min(GATHER_RSS_LEVEL_MAX, level))
+
+
+def _parse_alliance_tag(raw: object) -> str:
+    """Skrót sojuszu z JSON — string bez zmiany wielkości liter."""
+    if raw is None:
+        return ""
+    return str(raw).strip()
 
 
 def _parse_tasks(raw: object) -> dict[str, bool]:
@@ -127,11 +156,13 @@ def load_whitelist() -> list[dict]:
             enabled = True
         tasks = _parse_tasks(entry.get("tasks"))
         gather_rss_level = _parse_gather_rss_level(entry.get("gather_rss_level"))
+        alliance_tag = _parse_alliance_tag(entry.get("alliance_tag"))
         item: dict = {
             "uid": uid,
             "nick": nick,
             "enabled": bool(enabled),
             "gather_rss_level": gather_rss_level,
+            "alliance_tag": alliance_tag,
         }
         if tasks:
             item["tasks"] = tasks

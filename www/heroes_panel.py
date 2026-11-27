@@ -7,6 +7,7 @@ from collections.abc import Callable
 from nicegui import ui
 
 from game.hero_manager import manager
+from game.hero_manager.current_hero import NO_ALLIANCE
 from game.hero_manager.hero import Hero
 from game.hero_manager.whitelist import (
     GATHER_RSS_LEVEL_MAX,
@@ -14,6 +15,8 @@ from game.hero_manager.whitelist import (
     add_hero,
     load_whitelist,
     remove_hero,
+    set_all_heroes_alliance_tag,
+    set_hero_alliance_tag,
     set_hero_enabled,
     set_hero_gather_rss_level,
     set_hero_task,
@@ -28,6 +31,7 @@ from www.formatters import format_countdown_short
 
 # Skróty na chipach kart.
 _TASK_SHORT: dict[str, str] = {
+    "join_alliance": "Join",
     "alliance_rss": "RSS",
     "alliance_pit": "Pit",
     "gather_buff": "Buff",
@@ -107,12 +111,27 @@ def _in_pit_keys() -> set[str]:
     return set(pit_heroes_in_pit_for_ui())
 
 
+def _hero_alliance(uid: str, nick: str) -> str | None:
+    """Sojusz z runtime (OCR po zalogowaniu), albo None gdy jeszcze nieznany."""
+    for hero in manager.heroes:
+        if hero.uid == uid and hero.nick == nick:
+            return hero.alliance
+    return None
+
+
+def _alliance_tag(alliance: str | None) -> str:
+    """Tekst obok nicku: [ABC]. Pusto gdy nie znamy albo 'brak'."""
+    if not alliance or alliance == NO_ALLIANCE:
+        return ""
+    return f"[{alliance}]"
+
+
 def build_heroes_panel() -> Callable[[], None]:
     """Siatka kart z heroes.json. Zwraca funkcję odświeżenia."""
     filter_mode = {"value": "all"}  # all | enabled | due
     sort_mode = {"value": "due"}  # due | nick
-    # key → (rss_lbl, ssp_lbl) do odświeżania timerów bez przebudowy siatki
-    timer_labels: dict[str, tuple[object, object]] = {}
+    # key → (rss_lbl, ssp_lbl, alliance_lbl) — odświeżanie bez przebudowy siatki
+    timer_labels: dict[str, tuple[object, object, object]] = {}
 
     with ui.column().classes("w-full gap-2 min-w-0 flex-grow"):
         ui.label("Herosi").classes("text-subtitle1")
@@ -160,6 +179,29 @@ def build_heroes_panel() -> Callable[[], None]:
 
             ui.button("due ↑", on_click=lambda: _set_sort("due")).props("flat dense")
             ui.button("A→Z", on_click=lambda: _set_sort("nick")).props("flat dense")
+
+        with ui.row().classes("items-end gap-2 flex-wrap w-full"):
+            global_tag_in = (
+                ui.input("skrót sojuszu (wszyscy)")
+                .props("dense outlined")
+                .classes("w-44")
+            )
+
+            def _on_set_all_alliance_tag() -> None:
+                tag = str(global_tag_in.value or "").strip()
+                n = set_all_heroes_alliance_tag(tag)
+                manager.reload_from_whitelist()
+                logger.info("whitelist: alliance_tag=%r u %s hero", tag, n)
+                ui.notify(
+                    f"ustawiono [{tag}] u {n} hero" if tag else f"wyczyszczono tag u {n} hero",
+                    type="positive",
+                )
+                render_grid()
+
+            ui.button(
+                "Ustaw wszystkim",
+                on_click=_on_set_all_alliance_tag,
+            ).props("flat dense")
 
         grid_box = ui.element("div").classes(
             "w-full grid gap-3 items-start "
@@ -231,6 +273,7 @@ def build_heroes_panel() -> Callable[[], None]:
         key = f"{uid}/{nick}"
         hero_tasks = dict(entry.get("tasks") or {})
         gather_level = int(entry.get("gather_rss_level", 8))
+        alliance_tag = str(entry.get("alliance_tag", "") or "")
         due = _is_due_entry(entry)
 
         card_cls = "bg-[#383838] border border-neutral-600"
@@ -247,7 +290,14 @@ def build_heroes_panel() -> Callable[[], None]:
                         n, u, bool(e.value)
                     ),
                 ).props("dense")
-                ui.label(nick).classes("font-bold flex-grow min-w-0 truncate")
+                # Sojusz z OCR (jak w grze: [TAG]nick) — odświeżany co 1 s.
+                with ui.row().classes(
+                    "items-baseline gap-1 flex-grow min-w-0 overflow-hidden"
+                ):
+                    alliance_lbl = ui.label(
+                        _alliance_tag(_hero_alliance(uid, nick))
+                    ).classes("text-sky-400 text-sm shrink-0")
+                    ui.label(nick).classes("font-bold min-w-0 truncate")
                 if _hero_has_custom_tasks(entry):
                     ui.label("*").classes("text-amber-400 shrink-0").tooltip(
                         "własne ustawienia tasków"
@@ -334,6 +384,25 @@ def build_heroes_panel() -> Callable[[], None]:
                             )
 
                 with ui.row().classes("items-center gap-2 ml-1 mt-1"):
+                    ui.label("skrót sojuszu").classes("text-caption")
+
+                    def _on_alliance_tag(e, n=nick, u=uid) -> None:
+                        tag = str(e.value or "").strip()
+                        set_hero_alliance_tag(n, u, tag)
+                        manager.reload_from_whitelist()
+                        logger.info(
+                            "whitelist: %s alliance_tag=%r (%s)", n, tag, u
+                        )
+
+                    tag_in = (
+                        ui.input(value=alliance_tag, on_change=_on_alliance_tag)
+                        .props("dense outlined")
+                        .classes("w-28")
+                    )
+                    if not enabled:
+                        tag_in.disable()
+
+                with ui.row().classes("items-center gap-2 ml-1 mt-1"):
                     ui.label("RSS: poziom nodów").classes("text-caption")
 
                     def _on_rss_level(e, n=nick, u=uid) -> None:
@@ -361,7 +430,7 @@ def build_heroes_panel() -> Callable[[], None]:
                     if not enabled:
                         rss_num.disable()
 
-            timer_labels[key] = (rss_lbl, ssp_lbl)
+            timer_labels[key] = (rss_lbl, ssp_lbl, alliance_lbl)
 
     def render_grid() -> None:
         timer_labels.clear()
@@ -380,7 +449,7 @@ def build_heroes_panel() -> Callable[[], None]:
                 )
 
     def _refresh_timers() -> None:
-        for key, (rss_lbl, ssp_lbl) in list(timer_labels.items()):
+        for key, (rss_lbl, ssp_lbl, alliance_lbl) in list(timer_labels.items()):
             if "/" not in key:
                 continue
             uid, nick = key.split("/", 1)
@@ -390,6 +459,9 @@ def build_heroes_panel() -> Callable[[], None]:
                 )
                 ssp_lbl.set_text(  # type: ignore[attr-defined]
                     f"SSP: {format_countdown_short(_ssp_remaining(uid, nick))}"
+                )
+                alliance_lbl.set_text(  # type: ignore[attr-defined]
+                    _alliance_tag(_hero_alliance(uid, nick))
                 )
             except Exception:
                 # Element mógł zostać usunięty przy przebudowie siatki.

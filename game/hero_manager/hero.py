@@ -36,6 +36,7 @@ class Hero:
         enabled: bool = True,
         tasks: dict[str, bool] | None = None,
         gather_rss_level: int = 8,
+        alliance_tag: str = "",
     ) -> None:
         self.nick = nick
         self.uid = uid
@@ -44,6 +45,8 @@ class Hero:
         # Taski tej postaci: brak klucza = włączone (o ile global też wł.).
         self.tasks: dict[str, bool] = dict(tasks or {})
         self.gather_rss_level = gather_rss_level  # poziom nodów RSS (1–10)
+        # Cel dołączenia z karty WWW (np. "MZ1") — nie mylić z alliance z OCR.
+        self.alliance_tag = alliance_tag
 
         self.visited = False  # już obsłużony w bieżącym cyklu bota
 

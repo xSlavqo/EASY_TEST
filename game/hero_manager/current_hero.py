@@ -34,7 +34,7 @@ _DETECT_THRESHOLD = 0.99
 # coord_picker 1920×1080 — lewy górny stały; szerokość nicku tnie przycisk kopiuj.
 _NICK_MAX = (20, 269, 310, 36)
 _HERO_ID_REGION = (326, 243, 90, 23)
-_ALLIANCE_REGION = (16, 569, 124, 39)
+_ALLIANCE_REGION = (19, 532, 129, 47)
 _PDW_REGION = (191, 356, 96, 24)
 
 _NICK_ALLOW = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-[]"
