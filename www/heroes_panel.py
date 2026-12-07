@@ -132,6 +132,9 @@ def build_heroes_panel() -> Callable[[], None]:
     sort_mode = {"value": "due"}  # due | nick
     # key → (rss_lbl, ssp_lbl, alliance_lbl) — odświeżanie bez przebudowy siatki
     timer_labels: dict[str, tuple[object, object, object]] = {}
+    # expansions w kolejności kart; sync rozwinięcia w tej samej wizualnej linii
+    row_expansions: list = []
+    syncing_row = {"on": False}
 
     with ui.column().classes("w-full gap-2 min-w-0 flex-grow"):
         ui.label("Herosi").classes("text-subtitle1")
@@ -260,6 +263,36 @@ def build_heroes_panel() -> Callable[[], None]:
         )
         render_grid()
 
+    async def _on_row_expand(e, index: int) -> None:
+        """Rozwiń/zwiń wszystkie karty w tej samej linii siatki."""
+        if syncing_row["on"]:
+            return
+        opened = bool(e.value)
+        mates = await ui.run_javascript(
+            f"""
+            const grid = document.getElementById("{grid_box.html_id}");
+            if (!grid) return [{index}];
+            const n = grid.children.length;
+            const cols = getComputedStyle(grid)
+                .gridTemplateColumns.split(/\\s+/).filter(Boolean).length || 1;
+            const start = Math.floor({index} / cols) * cols;
+            const end = Math.min(start + cols, n);
+            return Array.from({{length: end - start}}, (_, k) => start + k);
+            """,
+            timeout=1.0,
+        )
+        if not isinstance(mates, list):
+            return
+        syncing_row["on"] = True
+        try:
+            for i in mates:
+                if not isinstance(i, int) or i == index:
+                    continue
+                if 0 <= i < len(row_expansions):
+                    row_expansions[i].set_value(opened)
+        finally:
+            syncing_row["on"] = False
+
     def _render_card(
         entry: dict,
         *,
@@ -340,9 +373,18 @@ def build_heroes_panel() -> Callable[[], None]:
                 if gather_level != 8:
                     ui.label(f"nod: {gather_level}").classes("text-grey")
 
-            with ui.expansion("taski", icon="tune").classes("w-full mt-1").props(
-                "dense"
-            ):
+            exp_index = len(row_expansions)
+            exp = (
+                ui.expansion(
+                    "taski",
+                    icon="tune",
+                    on_value_change=lambda e, i=exp_index: _on_row_expand(e, i),
+                )
+                .classes("w-full mt-1")
+                .props("dense")
+            )
+            row_expansions.append(exp)
+            with exp:
                 if not enabled:
                     ui.label("postać wyłączona").classes("text-grey text-caption")
                 for task_def in TASK_DEFS:
@@ -434,6 +476,7 @@ def build_heroes_panel() -> Callable[[], None]:
 
     def render_grid() -> None:
         timer_labels.clear()
+        row_expansions.clear()
         items = _filtered(list(load_whitelist()))
         in_pit = _in_pit_keys()
         visited = _visited_keys()
