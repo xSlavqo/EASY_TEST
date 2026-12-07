@@ -35,16 +35,35 @@ def scount_sentry_post() -> bool:
         return True
 
     ssp_dir = _ROOT / "templates" / "ssp"
-    # ssp_try1 = „Szybka pomoc”, ssp_try2 = „Odbierz wszystko”.
-    try_buttons = [ssp_dir / "ssp_try1.png", ssp_dir / "ssp_try2.png"]
+    # ssp_fast_help = „Szybka pomoc” (opcjonalny), ssp_try2 = „Odbierz wszystko”.
+    fast_help = ssp_dir / "ssp_fast_help.png"
+    try2 = ssp_dir / "ssp_try2.png"
+    round_buttons = [fast_help, try2]
 
     while True:
         check_stop()
 
-        use_hit = wait_for_any_on_screen(try_buttons, timeout=5.0)
+        use_hit = wait_for_any_on_screen(round_buttons, timeout=5.0)
         if use_hit is not None:
-            _, use_btn_rect = use_hit
-            click_region(*use_btn_rect)
+            hit_index, hit_rect = use_hit
+
+            if hit_index == 0:
+                # Szybka pomoc — klik; jeśli zostaje, brak energii.
+                click_region(*hit_rect)
+                stop_sleep(random.uniform(0.5, 1.5))
+                if find_on_screen(fast_help, timeout=1.5):
+                    logger.info(
+                        "scount_sentry_post — brak energii (fast help zostaje)"
+                    )
+                    return True
+                if not find_and_click(try2, timeout=5.0):
+                    if _ssp_popup_close():
+                        continue
+                    return True
+            else:
+                # Od razu „Odbierz wszystko” (bez fast help).
+                click_region(*hit_rect)
+
             stop_sleep(random.uniform(0.5, 1.5))
             press_key("esc")
             stop_sleep(random.uniform(2.0, 3.5))
@@ -54,7 +73,7 @@ def scount_sentry_post() -> bool:
         if _ssp_popup_close():
             continue
 
-        # Brak try1/try2 i brak popupu → koniec (próby wyczerpane / panel pusty).
+        # Brak fast_help/try2 i brak popupu → koniec (próby wyczerpane / panel pusty).
         return True
 
 
@@ -63,7 +82,7 @@ def _ssp_entry() -> bool:
     Wejdź w Sentry Post, albo True gdy już jesteśmy w środku (in_ssp.png).
 
     ssp_enter: próg 1.00 → 0.88 co 0.02 (7 prób), każde szukanie max 3 s.
-    Po kliknięciu ufamy wejściu — try1/try2 albo sam True.
+    Po kliknięciu ufamy wejściu — fast_help/try2 albo sam True.
     """
     ssp_dir = _ROOT / "templates" / "ssp"
     in_ssp = ssp_dir / "in_ssp.png"
