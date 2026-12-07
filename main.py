@@ -9,7 +9,6 @@ _ROOT = Path(__file__).resolve().parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from autostart import ensure_windows_autostart
 from bot import run_cycle
 from discord_bot import start_discord_bot
 from game.hero_manager import manager
@@ -86,5 +85,4 @@ def _on_ui_ready() -> None:
 
 
 if __name__ == "__main__":
-    ensure_windows_autostart()
     run_www(on_ready=_on_ui_ready, on_start=clear_stop, on_stop=request_stop)

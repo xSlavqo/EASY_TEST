@@ -6,6 +6,8 @@ from collections.abc import Callable
 
 from nicegui import ui
 
+from autostart import install_logon_task
+from log import logger
 from state.settings import settings
 from state.task_defs import TASK_DEFS
 
@@ -99,6 +101,23 @@ def build_settings_panel(
                 value=bool(getattr(settings, key)),
                 on_change=_on_other_toggle,
             )
+
+        ui.separator().classes("my-2")
+        ui.label("Autostart Windows").classes("text-subtitle2")
+        ui.label("logowanie → Harmonogram z uprawnieniami admina").classes(
+            "text-grey text-caption"
+        )
+
+        def _on_install_task() -> None:
+            msg = install_logon_task()
+            try:
+                ui.notify(msg, type="info")
+            except Exception:
+                logger.info("%s", msg)
+
+        ui.button("Utwórz harmonogram", on_click=_on_install_task).props(
+            "outline dense"
+        )
 
         # Harmonogram — godziny (bot czyta przy następnym schedule).
         ui.separator().classes("my-3")
