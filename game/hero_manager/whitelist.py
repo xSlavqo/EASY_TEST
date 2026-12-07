@@ -73,8 +73,8 @@ def set_hero_gather_rss_level(nick: str, uid: str, level: int) -> None:
 
 
 def set_hero_alliance_tag(nick: str, uid: str, tag: str) -> None:
-    """Ustaw skrót sojuszu do join_alliance (bez zmiany wielkości liter)."""
-    tag = str(tag or "").strip()
+    """Ustaw skrót sojuszu do join_alliance (bez nawiasów, bez zmiany wielkości liter)."""
+    tag = _parse_alliance_tag(tag)
     items = load_whitelist()
     for entry in items:
         if entry["uid"] == uid and entry["nick"] == nick:
@@ -85,7 +85,7 @@ def set_hero_alliance_tag(nick: str, uid: str, tag: str) -> None:
 
 def set_all_heroes_alliance_tag(tag: str) -> int:
     """Ustaw ten sam skrót sojuszu u wszystkich postaci. Zwraca liczbę wpisów."""
-    tag = str(tag or "").strip()
+    tag = _parse_alliance_tag(tag)
     items = load_whitelist()
     for entry in items:
         entry["alliance_tag"] = tag
@@ -119,10 +119,10 @@ def _parse_gather_rss_level(raw: object) -> int:
 
 
 def _parse_alliance_tag(raw: object) -> str:
-    """Skrót sojuszu z JSON — string bez zmiany wielkości liter."""
+    """Skrót sojuszu z JSON — bez nawiasów [MZ1]→MZ1, bez zmiany wielkości liter."""
     if raw is None:
         return ""
-    return str(raw).strip()
+    return str(raw).strip().strip("[]").strip()
 
 
 def _parse_tasks(raw: object) -> dict[str, bool]:

@@ -81,7 +81,7 @@ def _task_xml() -> str:
   <Actions Context="Author">
     <Exec>
       <Command>{python}</Command>
-      <Arguments>main.py</Arguments>
+      <Arguments>main_easy_test.py</Arguments>
       <WorkingDirectory>{workdir}</WorkingDirectory>
     </Exec>
   </Actions>

@@ -13,6 +13,7 @@ from bot import run_cycle
 from discord_bot import start_discord_bot
 from game.hero_manager import manager
 from log import logger
+from state.instance_lock import acquire_or_exit
 from state.keys import BOT
 from state.schedule import remaining_sec, sleep_until_due
 from state.settings import settings
@@ -85,4 +86,5 @@ def _on_ui_ready() -> None:
 
 
 if __name__ == "__main__":
+    acquire_or_exit()
     run_www(on_ready=_on_ui_ready, on_start=clear_stop, on_stop=request_stop)

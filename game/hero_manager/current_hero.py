@@ -197,13 +197,16 @@ def _hero_by_nick(heroes: list[Hero], nick: str) -> Hero | None:
 
 
 def _parse_alliance(raw: str | None) -> str | None:
-    """Nazwa sojuszu, 'brak' przy '-', None gdy OCR nic nie dał."""
+    """Nazwa sojuszu, 'brak' przy '-', None gdy OCR nic nie dał.
+
+    OCR często daje [MZ1] — zdejmujemy nawiasy, żeby zgadzało się z alliance_tag.
+    """
     text = _clean(raw)
     if not text:
         return None
     if text in ("-", "—", "–"):
         return NO_ALLIANCE
-    return text
+    return text.strip("[]").strip() or None
 
 
 def _parse_pdw(raw: str | None) -> tuple[int | None, int | None]:

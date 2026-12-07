@@ -31,6 +31,11 @@ _CLICK_TIMEOUT = 10.0
 _ACTION_DELAY = (0.5, 1.2)
 
 
+def _norm_ally_tag(raw: str | None) -> str:
+    """OCR bywa [MZ1], WWW daje MZ1 — porównujemy bez nawiasów."""
+    return (raw or "").strip().strip("[]").strip()
+
+
 def leave_alliance() -> bool:
     """
     True = OK / skip (już dobry sojusz / brak sojuszu / brak tagu).
@@ -41,13 +46,13 @@ def leave_alliance() -> bool:
         logger.warning("leave_alliance — brak zalogowanego hero")
         return True
 
-    tag = (hero.alliance_tag or "").strip()
+    tag = _norm_ally_tag(hero.alliance_tag)
     if not tag:
         return True
     if not manager.is_in_alliance():
         return True
 
-    current = (hero.alliance or "").strip()
+    current = _norm_ally_tag(hero.alliance)
     if current.casefold() == tag.casefold():
         return True
 

@@ -16,7 +16,6 @@ from client import activate_window
 from game.hero_manager import manager
 from game.hero_manager.hero import Hero
 from input import (
-    click_point,
     click_region,
     find_and_click,
     find_on_screen,
@@ -37,11 +36,14 @@ _ALLY_TERRITORY_MENU = _ALLIANCE_DIR / "ally_territory_menu.png"
 # Indeksy w wait_for_any: 0 = apply, 1 = join_now.
 _RESULT_BUTTONS = (_APPLY, _JOIN_NOW)
 
-_TAG_INPUT_POINT = (452, 441)
+# Pole skrótu — klik w prawo, żeby kursor był na końcu tekstu (backspace czyści całość).
+_TAG_INPUT_REGION = (591, 431, 475, 14)
 _ACTION_DELAY = (0.5, 1.2)
 _CLICK_TIMEOUT = 10.0
 _RESULT_TIMEOUT = 15.0
 _TERRITORY_TIMEOUT = 8.0
+_CLEAR_BACKSPACES = 8
+_MAX_SEARCH_TRIES = 2
 
 
 def join_alliance() -> bool:
@@ -54,7 +56,7 @@ def join_alliance() -> bool:
         logger.warning("join_alliance — brak zalogowanego hero")
         return True
 
-    tag = (hero.alliance_tag or "").strip()
+    tag = (hero.alliance_tag or "").strip().strip("[]").strip()
     if not tag:
         return True
     if manager.is_in_alliance():
@@ -69,21 +71,22 @@ def join_alliance() -> bool:
         return False
     stop_sleep(random.uniform(*_ACTION_DELAY))
 
-    click_point(*_TAG_INPUT_POINT)
-    stop_sleep(random.uniform(0.3, 0.7))
+    found = None
+    for attempt in range(1, _MAX_SEARCH_TRIES + 1):
+        if not _type_tag_and_search(tag, clear=(attempt > 1)):
+            return False
+        found = wait_for_any_on_screen(
+            list(_RESULT_BUTTONS),
+            timeout=_RESULT_TIMEOUT,
+        )
+        if found is not None:
+            break
+        logger.warning(
+            "join_alliance — brak apply/join_now (próba %s/%s), czyszczę pole",
+            attempt,
+            _MAX_SEARCH_TRIES,
+        )
 
-    type_text(tag)
-    stop_sleep(random.uniform(*_ACTION_DELAY))
-
-    if not find_and_click(_TRY_SEARCH, timeout=_CLICK_TIMEOUT):
-        logger.error("join_alliance — brak try_search.png")
-        return False
-    stop_sleep(random.uniform(*_ACTION_DELAY))
-
-    found = wait_for_any_on_screen(
-        list(_RESULT_BUTTONS),
-        timeout=_RESULT_TIMEOUT,
-    )
     if found is None:
         logger.error("join_alliance — brak apply.png / join_now.png")
         return False
@@ -109,4 +112,25 @@ def join_alliance() -> bool:
         hero.nick,
         tag,
     )
+    return True
+
+
+def _type_tag_and_search(tag: str, *, clear: bool) -> bool:
+    """Klik pola skrótu, opcjonalnie 8× backspace, wpisz tag, klik Szukaj."""
+    click_region(*_TAG_INPUT_REGION)
+    stop_sleep(random.uniform(0.3, 0.7))
+
+    if clear:
+        for _ in range(_CLEAR_BACKSPACES):
+            press_key("backspace")
+            stop_sleep(random.uniform(0.05, 0.12))
+        stop_sleep(random.uniform(0.2, 0.4))
+
+    type_text(tag)
+    stop_sleep(random.uniform(*_ACTION_DELAY))
+
+    if not find_and_click(_TRY_SEARCH, timeout=_CLICK_TIMEOUT):
+        logger.error("join_alliance — brak try_search.png")
+        return False
+    stop_sleep(random.uniform(*_ACTION_DELAY))
     return True
