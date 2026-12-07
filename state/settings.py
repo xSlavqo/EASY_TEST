@@ -36,6 +36,9 @@ _DEFAULTS: dict[str, Any] = {
     # Opóźnienia (sekundy) po swapie konta / przed zamknięciem gry.
     "relogin_focus_delay_sec": 15.0,
     "close_game_delay_sec": 30.0,
+    # Po starcie procesu: sam „kliknij Start” po N sekundach.
+    "auto_start_bot": False,
+    "auto_start_delay_sec": 5.0,
 }
 
 

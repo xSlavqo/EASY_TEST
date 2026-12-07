@@ -12,6 +12,7 @@ from state.task_defs import TASK_DEFS
 # Inne przełączniki (poza taskami z TASK_DEFS).
 _OTHER_CHECKS = (
     ("close_game_after_cycle", "Zamykaj grę po cyklu"),
+    ("auto_start_bot", "Autostart bota (jak Start)"),
 )
 
 # Szczegóły gather_rss — tylko globalnie.
@@ -219,4 +220,23 @@ def build_settings_panel(
                 max=_DELAY_SEC_MAX,
                 step=1,
                 on_change=_on_close_delay,
+            ).props("dense outlined").classes("w-24")
+
+        with ui.row().classes("items-center gap-2 flex-wrap"):
+            ui.label("autostart bota (s)")
+
+            def _on_auto_start_delay(e) -> None:
+                _save_float_setting(
+                    "auto_start_delay_sec",
+                    e.value,
+                    lo=_DELAY_SEC_MIN,
+                    hi=_DELAY_SEC_MAX,
+                )
+
+            ui.number(
+                value=float(settings.auto_start_delay_sec),
+                min=_DELAY_SEC_MIN,
+                max=_DELAY_SEC_MAX,
+                step=1,
+                on_change=_on_auto_start_delay,
             ).props("dense outlined").classes("w-24")

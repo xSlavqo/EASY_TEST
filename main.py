@@ -9,12 +9,14 @@ _ROOT = Path(__file__).resolve().parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+from autostart import ensure_windows_autostart
 from bot import run_cycle
 from discord_bot import start_discord_bot
 from game.hero_manager import manager
 from log import logger
 from state.keys import BOT
 from state.schedule import remaining_sec, sleep_until_due
+from state.settings import settings
 from state.stop import (
     StopRequested,
     check_stop,
@@ -64,12 +66,25 @@ def _bot_loop() -> None:
             logger.warning("bot zatrzymany (gra pozostaje otwarta)")
 
 
+def _maybe_auto_start() -> None:
+    """Gdy ptaszek włączony — po opóźnieniu zdejmij stop (jak Start w UI)."""
+    if not settings.auto_start_bot:
+        return
+    delay = max(0.0, float(settings.auto_start_delay_sec))
+    logger.info("autostart bota za %.1f s", delay)
+    time.sleep(delay)
+    if settings.auto_start_bot and is_stopped():
+        clear_stop()
+
+
 def _on_ui_ready() -> None:
     """Discord + listener F9 + wątek bota (zatrzymany — czeka na Start z panelu WWW)."""
     start_discord_bot()
     start_hotkey_listener()
     threading.Thread(target=_bot_loop, name="bot", daemon=True).start()
+    threading.Thread(target=_maybe_auto_start, name="auto-start", daemon=True).start()
 
 
 if __name__ == "__main__":
+    ensure_windows_autostart()
     run_www(on_ready=_on_ui_ready, on_start=clear_stop, on_stop=request_stop)
