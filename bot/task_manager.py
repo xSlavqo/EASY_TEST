@@ -23,6 +23,7 @@ from tasks.alliance_rss import alliance_rss
 from tasks.gather_buff import gather_buff
 from tasks.gather_rss import gather_rss
 from tasks.join_alliance import join_alliance
+from tasks.leave_alliance import leave_alliance
 from tasks.scount_sentry_post import scount_sentry_post
 
 
@@ -176,6 +177,7 @@ class _TaskSpec:
 
 
 _TASK_SPECS: tuple[_TaskSpec, ...] = (
+    _TaskSpec("leave_alliance", leave_alliance),
     _TaskSpec("join_alliance", join_alliance),
     _TaskSpec(
         "alliance_rss",

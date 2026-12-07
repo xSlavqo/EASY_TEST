@@ -18,6 +18,7 @@ class TaskDef:
 
 # Kolejność = kolejność w panelu i w TaskManager.
 TASK_DEFS: tuple[TaskDef, ...] = (
+    TaskDef("leave_alliance", "Opuść zły sojusz", "leave_alliance_enabled"),
     TaskDef("join_alliance", "Dołącz do sojuszu", "join_alliance_enabled"),
     TaskDef("alliance_rss", "Odbierz surowce sojuszu", "alliance_rss_enabled"),
     TaskDef("alliance_pit", "Centrum zasobów przymierza", "alliance_pit_enabled"),

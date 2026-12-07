@@ -31,6 +31,7 @@ from www.formatters import format_countdown_short
 
 # Skróty na chipach kart.
 _TASK_SHORT: dict[str, str] = {
+    "leave_alliance": "Leave",
     "join_alliance": "Join",
     "alliance_rss": "RSS",
     "alliance_pit": "Pit",
